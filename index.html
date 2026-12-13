@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>沙暴前哨 · DUST OUTPOST</title>
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./styles.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/three.module.js",
+    "three/addons/": "./vendor/three/addons/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- ========================= 游戏内 HUD ========================= -->
+<div id="hud" class="hidden">
+  <div id="crosshair">
+    <span class="ch-bar ch-top"></span>
+    <span class="ch-bar ch-bottom"></span>
+    <span class="ch-bar ch-left"></span>
+    <span class="ch-bar ch-right"></span>
+    <span id="ch-dot"></span>
+  </div>
+  <div id="hitmarker">✕</div>
+
+  <div id="objective">
+    <div class="obj-label">当前目标</div>
+    <div id="objective-text">—</div>
+  </div>
+
+  <div id="compass">
+    <div id="compass-strip"></div>
+    <div id="compass-objective" class="hidden"><span class="obj-arrow">▲</span></div>
+  </div>
+
+  <div id="health">
+    <div id="health-bar"><i id="health-fill"></i></div>
+    <div id="health-num">100</div>
+  </div>
+
+  <div id="ammo">
+    <span id="ammo-mag">30</span>
+    <span class="slash">/</span>
+    <span id="ammo-reserve">150</span>
+  </div>
+  <div id="reload-hint" class="hidden">按 <b>R</b> 换弹</div>
+
+  <div id="interact" class="hidden">
+    <div class="ring"><i id="interact-fill"></i></div>
+    <span id="interact-text">按住 E</span>
+  </div>
+
+  <div id="damage-arcs"></div>
+  <div id="toast"></div>
+  <div id="low-health"></div>
+  <div id="sandstorm-overlay" class="hidden"></div>
+  <div id="fps" class="hidden">FPS --</div>
+</div>
+
+<!-- ========================= 加载页 ========================= -->
+<div id="screen-loading" class="screen">
+  <div class="loading-wrap">
+    <h1 class="logo">沙暴前哨</h1>
+    <div class="logo-en">DUST OUTPOST</div>
+    <div class="loading-bar"><i id="loading-fill"></i></div>
+    <div class="loading-text" id="loading-text">正在生成本地资源…</div>
+  </div>
+</div>
+
+<!-- ========================= 主菜单 ========================= -->
+<div id="screen-menu" class="screen hidden">
+  <div class="menu-shade"></div>
+  <div class="menu-wrap">
+    <div class="menu-left">
+      <div class="eyebrow">单人战役 · 第一人称射击</div>
+      <h1 class="logo">沙暴前哨</h1>
+      <div class="logo-en">DUST OUTPOST</div>
+      <p class="tagline">一把步枪，一条撤离线。穿过沙尘与夜色，活着抵达停机坪。</p>
+      <div class="menu-buttons">
+        <button id="btn-start" class="btn primary">开始战役</button>
+        <button id="btn-levels" class="btn">关卡选择</button>
+        <button id="btn-settings-menu" class="btn">设置</button>
+        <button id="btn-controls" class="btn">操作说明</button>
+      </div>
+      <p class="menu-note">点击开始后鼠标将被锁定 · 按 <b>Esc</b> 暂停</p>
+      <div id="menu-progress" class="menu-progress"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========================= 关卡选择 ========================= -->
+<div id="screen-levels" class="screen hidden">
+  <div class="panel wide">
+    <h2>关卡选择</h2>
+    <div id="level-cards"></div>
+    <button id="btn-levels-back" class="btn">返回</button>
+  </div>
+</div>
+
+<!-- ========================= 任务简报 ========================= -->
+<div id="screen-briefing" class="screen hidden">
+  <div class="briefing">
+    <div class="mission-tag" id="briefing-tag">OPERATION DUSTLINE</div>
+    <h2 id="briefing-title">前哨渗透</h2>
+    <p id="briefing-text"></p>
+    <div id="briefing-objectives" class="brief-objectives"></div>
+    <button id="btn-enter" class="btn primary">进入任务</button>
+  </div>
+</div>
+
+<!-- ========================= 暂停 ========================= -->
+<div id="screen-pause" class="screen hidden">
+  <div class="panel">
+    <h2>已暂停</h2>
+    <div class="menu-buttons">
+      <button id="btn-resume" class="btn primary">继续任务</button>
+      <button id="btn-pause-settings" class="btn">设置</button>
+      <button id="btn-restart" class="btn">重新开始本关</button>
+      <button id="btn-quit" class="btn">退出到主菜单</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========================= 设置 ========================= -->
+<div id="screen-settings" class="screen hidden">
+  <div class="panel wide">
+    <h2>设置</h2>
+    <div class="settings-grid">
+      <label>鼠标灵敏度 <input type="range" id="set-sensitivity" min="0.4" max="2.4" step="0.05"><output id="out-sensitivity">1.00</output></label>
+      <label>主音量 <input type="range" id="set-volume" min="0" max="1" step="0.05"><output id="out-volume">80%</output></label>
+      <label>画质 <select id="set-quality">
+        <option value="high">高（完整后处理）</option>
+        <option value="medium">中</option>
+        <option value="low">低（性能优先）</option>
+      </select></label>
+      <label>视野 FOV <input type="range" id="set-fov" min="65" max="90" step="1"><output id="out-fov">75</output></label>
+      <label class="check"><input type="checkbox" id="set-invert"> 反转 Y 轴</label>
+      <label class="check"><input type="checkbox" id="set-shake" checked> 屏幕晃动</label>
+    </div>
+    <button id="btn-settings-back" class="btn primary">返回</button>
+  </div>
+</div>
+
+<!-- ========================= 操作说明 ========================= -->
+<div id="screen-controls" class="screen hidden">
+  <div class="panel wide">
+    <h2>操作说明</h2>
+    <div class="controls-grid">
+      <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>移动</span></div>
+      <div><kbd>Shift</kbd><span>冲刺</span></div>
+      <div><kbd>Ctrl</kbd>/<kbd>C</kbd><span>蹲下</span></div>
+      <div><kbd>Space</kbd><span>跳跃</span></div>
+      <div><kbd>左键</kbd><span>射击</span></div>
+      <div><kbd>右键</kbd><span>开镜瞄准</span></div>
+      <div><kbd>R</kbd><span>换弹</span></div>
+      <div><kbd>E</kbd><span>按住交互</span></div>
+      <div><kbd>Esc</kbd><span>暂停</span></div>
+      <div><kbd>F3</kbd><span>调试信息</span></div>
+      <div><kbd>M</kbd><span>静音</span></div>
+    </div>
+    <p class="hint-text">受伤后离开交火 6 秒会自动回血；弹药有限，留意补给箱。</p>
+    <button id="btn-controls-back" class="btn primary">返回</button>
+  </div>
+</div>
+
+<!-- ========================= 失败 ========================= -->
+<div id="screen-death" class="screen hidden">
+  <div class="panel danger">
+    <div class="mission-tag">MISSION FAILED</div>
+    <h2>任务失败</h2>
+    <p id="death-text">你倒在了沙尘之中。</p>
+    <div class="menu-buttons">
+      <button id="btn-retry" class="btn primary">从检查点重试</button>
+      <button id="btn-death-quit" class="btn">退出到主菜单</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========================= 关卡完成 ========================= -->
+<div id="screen-complete" class="screen hidden">
+  <div class="panel success">
+    <div class="mission-tag">MISSION COMPLETE</div>
+    <h2 id="complete-title">任务完成</h2>
+    <div id="complete-stats" class="stats"></div>
+    <div class="menu-buttons">
+      <button id="btn-next" class="btn primary">继续下一关</button>
+      <button id="btn-complete-menu" class="btn">返回主菜单</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========================= 战役完成 ========================= -->
+<div id="screen-victory" class="screen hidden">
+  <div class="panel success victory">
+    <div class="mission-tag">CAMPAIGN COMPLETE</div>
+    <h1 class="logo">撤离成功</h1>
+    <p>直升机越过沙丘，消失在地平线。你活下来了。</p>
+    <button id="btn-victory-menu" class="btn primary">返回主菜单</button>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
