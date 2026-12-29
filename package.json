@@ -1,0 +1,20 @@
+{
+  "name": "dust-outpost",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "沙暴前哨 — 浏览器 3D 第一人称射击（写实军事 · 单人战役）",
+  "scripts": {
+    "start": "node tools/server.js",
+    "vendor": "node tools/vendor-three.js",
+    "validate": "node test/smoke.js",
+    "e2e": "node test/e2e.js",
+    "menu": "node test/menu.js",
+    "shots": "node test/shots.js",
+    "postinstall": "node tools/vendor-three.js"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.2",
+    "three": "0.187.0"
+  }
+}
